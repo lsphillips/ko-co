@@ -1,6 +1,6 @@
 import {
-	rollup
-} from 'rollup';
+	build
+} from 'esbuild';
 import {
 	JSDOM
 } from 'jsdom';
@@ -9,35 +9,26 @@ import {
 
 async function loadLibrary ()
 {
-	let bundle;
+	const {
+		outputFiles
+	} = await build({
+		entryPoints : [
+			'src/ko-co.js'
+		],
+		bundle     : true,
+		write      : false,
+		format     : 'iife',
+		globalName : 'library',
+		target     : 'es2015',
+	});
 
-	try
-	{
-		bundle = await rollup({
-			input : 'src/ko-co.js'
-		});
-
-		const {
-			output
-		} = await bundle.generate({
-			name    : 'library',
-			format  : 'iife'
-		});
-
-		return output[0].code;
-	}
-	finally
-	{
-		bundle?.close?.();
-	}
+	return outputFiles[0].text;
 }
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
 export async function createBrowserWithLibrary ()
 {
-	const koco = await loadLibrary();
-
 	const {
 		window
 	} = new JSDOM('', {
@@ -46,9 +37,8 @@ export async function createBrowserWithLibrary ()
 
 	const script = window.document.createElement('script');
 
-	script.innerHTML = `
-		${koco}
-	`;
+	// Load the library.
+	script.textContent = await loadLibrary();
 
 	window.document.head.appendChild(script);
 
